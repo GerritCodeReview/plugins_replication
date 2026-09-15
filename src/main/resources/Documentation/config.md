@@ -626,10 +626,6 @@ remote.NAME.urlDistributionStrategy
     hosts share a single NFS backend. Pushing to all URLs simultaneously
     would cause redundant writes to the same underlying storage; round-robin
     distributes load evenly and ensures each push is written exactly once.
-    On a transport error during retry, the next push attempt fails over to a
-    different URL in the rotation (bounded by `replicationRetry`), so a single
-    unreachable host does not block replication. Has no effect if only one URL
-    is configured.
 
   `projectSharded`
   : Push to one URL, chosen so that a given project always maps to the same
@@ -648,12 +644,32 @@ remote.NAME.urlDistributionStrategy
     configured and is identical on every host reading the same config.
     Adding or removing a URL remaps projects across the remaining URLs.
 
-    On a transport error during retry, the next push attempt fails over to a
-    different URL in the rotation (bounded by `replicationRetry`), so a single
-    unreachable host does not block replication. Has no effect if only one URL
-    is configured.
+  `refSharded`
+  : Push each ref to one URL, chosen so that a given ref always maps to the
+    same URL. Each ref is still written exactly once, but the refs of a
+    single project are spread over the URLs instead of all going to one.
+    Prefer this over `projectSharded` when a single project dominates the
+    write traffic of the remote, which `projectSharded` would send to one
+    URL while leaving the others idle.
 
-    Has no effect if only one URL is configured.
+    One push event updating several refs can be split into one replication
+    task per URL, so the per-(project, URL) coalescing that `projectSharded`
+    provides is lost, and refs updated together, such as the patch set ref
+    and the NoteDb meta ref of a change, may land in separate pushes.
+
+    The mapping is computed from a hash over the sorted list of URLs, with
+    the same ordering independence as `projectSharded`. Adding or removing a
+    URL remaps refs across the remaining URLs; refs already replicated stay
+    where they were written, so run `replication start --all --remote <name>`
+    afterwards to push the refs that moved to their new URL. A full sync is
+    scheduled on every URL and each of those pushes skips the refs another
+    URL replicates, including when it is started with `--url`.
+
+  For `roundRobin`, `projectSharded` and `refSharded`, a transport error
+  during retry fails the push over to a different URL (bounded by
+  `replicationRetry`), so that a single unreachable host does not block
+  replication. A push that failed over also takes on the refs of the URL it
+  replaces. These strategies have no effect if only one URL is configured.
 
   Defaults to `all`.
 

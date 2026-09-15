@@ -15,11 +15,13 @@
 package com.googlesource.gerrit.plugins.replication;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.entities.Project.NameKey;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.eclipse.jgit.transport.URIish;
 
@@ -111,16 +113,58 @@ public enum UrlDistributionStrategy {
           if (candidates.size() < 2) {
             return failed;
           }
-          ImmutableList<URIish> sorted = sortedByUrl(candidates);
-          int failedIndex = sorted.indexOf(failed);
-          if (failedIndex < 0) {
-            return failed;
-          }
-          return sorted.get((failedIndex + 1) % sorted.size());
+          return nextAfter(candidates, failed);
+        }
+      };
+    }
+  },
+
+  /**
+   * Push each ref to exactly one URL, chosen by hashing the ref name, so that the refs of one
+   * project are spread over all URLs instead of all pinning to one. Prefer this over {@link
+   * #PROJECT_SHARDED} when a single project dominates the write traffic of a remote, which {@link
+   * #PROJECT_SHARDED} would send to a single URL while leaving the others idle.
+   *
+   * <p>Unlike the other single-URL strategies this can turn one push event into a task per URL,
+   * which gives up the per-(project, URI) coalescing and can split refs that were updated together,
+   * such as the patch set and meta refs of a change, over separate pushes.
+   *
+   * <p>As for {@link #PROJECT_SHARDED} the candidates are sorted before indexing, so that every
+   * host reading the same config maps a ref to the same URL.
+   */
+  REF_SHARDED("refSharded") {
+    @Override
+    public Instance newInstance() {
+      return new Instance() {
+        @Override
+        public List<URIish> urlsToReplicateTo(NameKey project, List<URIish> candidates) {
+          return candidates;
         }
 
-        private ImmutableList<URIish> sortedByUrl(List<URIish> candidates) {
-          return ImmutableList.sortedCopyOf(Comparator.comparing(URIish::toString), candidates);
+        @Override
+        public Set<String> refsToReplicateTo(
+            URIish url, Set<String> refNames, List<URIish> candidates) {
+          if (candidates.isEmpty() || refNames.contains(PushOne.ALL_REFS)) {
+            // A full sync covers the refs of every URL, so each push filters its own below once
+            // it knows the refs it covers.
+            return refNames;
+          }
+          ImmutableList<URIish> sorted = sortedByUrl(candidates);
+          ImmutableSet.Builder<String> refs = ImmutableSet.builder();
+          for (String refName : refNames) {
+            if (url.equals(sorted.get(Math.floorMod(refName.hashCode(), sorted.size())))) {
+              refs.add(refName);
+            }
+          }
+          return refs.build();
+        }
+
+        @Override
+        public URIish failover(List<URIish> candidates, URIish failed) {
+          if (candidates.size() < 2) {
+            return failed;
+          }
+          return nextAfter(candidates, failed);
         }
       };
     }
@@ -144,6 +188,23 @@ public enum UrlDistributionStrategy {
         .filter(candidate -> candidate.configKey.equals(value))
         .findFirst()
         .orElse(ALL);
+  }
+
+  /** Sorts the candidates so that hash-based indexing into them is the same on every host. */
+  private static ImmutableList<URIish> sortedByUrl(List<URIish> candidates) {
+    return ImmutableList.sortedCopyOf(Comparator.comparing(URIish::toString), candidates);
+  }
+
+  /**
+   * Returns the candidate following the failed one, wrapping around, or the failed one if absent.
+   */
+  private static URIish nextAfter(List<URIish> candidates, URIish failed) {
+    ImmutableList<URIish> sorted = sortedByUrl(candidates);
+    int failedIndex = sorted.indexOf(failed);
+    if (failedIndex < 0) {
+      return failed;
+    }
+    return sorted.get((failedIndex + 1) % sorted.size());
   }
 
   /**
@@ -191,6 +252,24 @@ public enum UrlDistributionStrategy {
      */
     default List<URIish> urlsToDeleteFrom(Project.NameKey project, List<URIish> candidates) {
       return urlsToReplicateTo(project, candidates);
+    }
+
+    /**
+     * Selects the refs to replicate to one of those URLs, out of the refs an event updated.
+     *
+     * <p>Defaults to all of them, as the strategies that pick a URL per event have already placed
+     * the event. A strategy that shards refs is asked this again when a full sync runs, possibly on
+     * another host, so it has to answer from its arguments alone.
+     *
+     * @param url URL being pushed to.
+     * @param refNames refs updated by the event, or {@code PushOne.ALL_REFS} for a full sync.
+     * @param candidates every URL the project could be pushed to, so that narrowing a push to some
+     *     of them does not move the refs of the others.
+     * @return the subset of refs to push to the URL.
+     */
+    default Set<String> refsToReplicateTo(
+        URIish url, Set<String> refNames, List<URIish> candidates) {
+      return refNames;
     }
 
     /**

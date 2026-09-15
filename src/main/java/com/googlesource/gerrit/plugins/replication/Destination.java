@@ -23,7 +23,9 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Throwables;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Lists;
+import com.google.common.collect.SetMultimap;
 import com.google.common.io.Files;
 import com.google.common.net.UrlEscapers;
 import com.google.common.util.concurrent.Striped;
@@ -688,6 +690,7 @@ public class Destination {
     replacement.addRefBatches(pushOp.getRefs());
     replacement.addStates(pushOp.getStates());
     replacement.setToRetryWithCount(pushOp.getRetryCount());
+    replacement.markFailedOver();
     pushOp.removeStates();
 
     boolean installed =
@@ -722,6 +725,9 @@ public class Destination {
   private static void consolidateOnto(PushOne into, PushOne from) {
     into.addRefBatches(from.getRefs());
     into.addStates(from.getStates());
+    if (from.hasFailedOver()) {
+      into.markFailedOver();
+    }
     from.removeStates();
   }
 
@@ -854,10 +860,6 @@ public class Destination {
     return r;
   }
 
-  List<URIish> urlsToReplicateTo(Project.NameKey project, String urlMatch) {
-    return urlsToReplicateTo(project, getURIs(project, urlMatch));
-  }
-
   List<URIish> urlsToReplicateTo(Project.NameKey project, List<URIish> candidates) {
     return urlDistributor.urlsToReplicateTo(project, candidates);
   }
@@ -868,6 +870,21 @@ public class Destination {
 
   List<URIish> urlsToDeleteFrom(Project.NameKey project, List<URIish> candidates) {
     return urlDistributor.urlsToDeleteFrom(project, candidates);
+  }
+
+  /** Returns the refs updated by one event, keyed by the URI to push them to. */
+  SetMultimap<URIish, String> refsToReplicateByUrl(
+      Project.NameKey project, String urlMatch, Set<String> refNames) {
+    List<URIish> candidates = getURIs(project, null);
+    SetMultimap<URIish, String> refsByUri = LinkedHashMultimap.create();
+    for (URIish uri : urlsToReplicateTo(project, getURIs(project, urlMatch))) {
+      refsByUri.putAll(uri, urlDistributor.refsToReplicateTo(uri, refNames, candidates));
+    }
+    return refsByUri;
+  }
+
+  Set<String> refsToReplicateTo(URIish uri, Project.NameKey project, Set<String> refNames) {
+    return urlDistributor.refsToReplicateTo(uri, refNames, getURIs(project, null));
   }
 
   URIish getURI(URIish template, Project.NameKey project) throws URISyntaxException {
