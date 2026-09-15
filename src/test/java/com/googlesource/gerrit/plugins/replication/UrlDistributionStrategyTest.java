@@ -31,6 +31,14 @@ import org.junit.Test;
 public class UrlDistributionStrategyTest {
   private static final Project.NameKey PROJECT = Project.nameKey("some/project");
   private static final Project.NameKey OTHER_PROJECT = Project.nameKey("some/other/project");
+  private static final Set<String> REFS =
+      Set.of(
+          "refs/heads/branch1",
+          "refs/heads/branch2",
+          "refs/heads/branch3",
+          "refs/heads/branch4",
+          "refs/heads/branch5",
+          "refs/heads/branch6");
 
   private static ImmutableList<URIish> uris(String... hosts) throws URISyntaxException {
     ImmutableList.Builder<URIish> uris = ImmutableList.builder();
@@ -47,6 +55,8 @@ public class UrlDistributionStrategyTest {
         .isEqualTo(UrlDistributionStrategy.ROUND_ROBIN);
     assertThat(UrlDistributionStrategy.fromConfig("projectSharded"))
         .isEqualTo(UrlDistributionStrategy.PROJECT_SHARDED);
+    assertThat(UrlDistributionStrategy.fromConfig("refSharded"))
+        .isEqualTo(UrlDistributionStrategy.REF_SHARDED);
   }
 
   @Test
@@ -190,5 +200,90 @@ public class UrlDistributionStrategyTest {
       assertThat(strategy.newInstance().urlsToDeleteFrom(PROJECT, candidates))
           .containsExactlyElementsIn(replicated);
     }
+  }
+
+  @Test
+  public void shouldReplicateEveryRefToAUrlUnlessItShardsRefs() throws Exception {
+    ImmutableList<URIish> candidates = uris("replica1", "replica2", "replica3");
+
+    for (UrlDistributionStrategy strategy :
+        List.of(
+            UrlDistributionStrategy.ALL,
+            UrlDistributionStrategy.ROUND_ROBIN,
+            UrlDistributionStrategy.PROJECT_SHARDED)) {
+      assertThat(strategy.newInstance().refsToReplicateTo(candidates.get(0), REFS, candidates))
+          .containsExactlyElementsIn(REFS);
+    }
+  }
+
+  @Test
+  public void refShardedShouldReplicateEachRefToExactlyOneUrlAndUseThemAll() throws Exception {
+    ImmutableList<URIish> candidates = uris("replica1", "replica2", "replica3");
+    UrlDistributionStrategy.Instance distributor =
+        UrlDistributionStrategy.REF_SHARDED.newInstance();
+    Set<String> manyRefs = new HashSet<>();
+    for (int i = 0; i < 100; i++) {
+      manyRefs.add("refs/heads/branch" + i);
+    }
+
+    List<String> replicated = new ArrayList<>();
+    for (URIish uri : candidates) {
+      Set<String> refs = distributor.refsToReplicateTo(uri, manyRefs, candidates);
+      assertThat(refs).isNotEmpty();
+      replicated.addAll(refs);
+    }
+
+    assertThat(replicated).containsExactlyElementsIn(manyRefs);
+  }
+
+  @Test
+  public void refShardedShouldMapEachRefToTheSameUrlEverywhere() throws Exception {
+    ImmutableList<URIish> candidates = uris("replica1", "replica2", "replica3");
+    URIish uri = candidates.get(0);
+    Set<String> expected =
+        UrlDistributionStrategy.REF_SHARDED.newInstance().refsToReplicateTo(uri, REFS, candidates);
+    assertThat(expected).isNotEmpty();
+
+    // No state and no project affinity, so every host answers alike however it lists the URLs.
+    List<URIish> shuffled = new ArrayList<>(candidates);
+    Random random = new Random(42);
+    for (int i = 0; i < 20; i++) {
+      Collections.shuffle(shuffled, random);
+      assertThat(
+              UrlDistributionStrategy.REF_SHARDED
+                  .newInstance()
+                  .refsToReplicateTo(uri, REFS, shuffled))
+          .containsExactlyElementsIn(expected);
+    }
+  }
+
+  @Test
+  public void refShardedShouldReplicateAFullSyncToEveryCandidate() throws Exception {
+    ImmutableList<URIish> candidates = uris("replica1", "replica2", "replica3");
+    UrlDistributionStrategy.Instance distributor =
+        UrlDistributionStrategy.REF_SHARDED.newInstance();
+    Set<String> allRefs = Set.of(PushOne.ALL_REFS);
+
+    assertThat(distributor.urlsToReplicateTo(PROJECT, candidates))
+        .containsExactlyElementsIn(candidates);
+    for (URIish uri : candidates) {
+      assertThat(distributor.refsToReplicateTo(uri, allRefs, candidates))
+          .containsExactlyElementsIn(allRefs);
+    }
+  }
+
+  @Test
+  public void refShardedShouldFailoverToAnotherCandidate() throws Exception {
+    ImmutableList<URIish> candidates = uris("replica1", "replica2", "replica3");
+    UrlDistributionStrategy refSharded = UrlDistributionStrategy.REF_SHARDED;
+    UrlDistributionStrategy.Instance distributor = refSharded.newInstance();
+
+    for (URIish failed : candidates) {
+      assertThat(distributor.failover(candidates, failed)).isNotEqualTo(failed);
+    }
+
+    ImmutableList<URIish> onlyCandidate = uris("replica1");
+    assertThat(distributor.failover(onlyCandidate, onlyCandidate.get(0)))
+        .isEqualTo(onlyCandidate.get(0));
   }
 }

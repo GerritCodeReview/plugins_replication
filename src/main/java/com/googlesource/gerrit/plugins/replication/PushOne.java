@@ -129,6 +129,7 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
   private Repository git;
   private boolean isCollision;
   private boolean retrying;
+  private boolean failedOver;
   private int retryCount;
   private final int maxRetries;
   private boolean canceled;
@@ -274,6 +275,15 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
 
   int getRetryCount() {
     return retryCount;
+  }
+
+  /** Marks this push as standing in for a URI that could not be reached. */
+  void markFailedOver() {
+    failedOver = true;
+  }
+
+  boolean hasFailedOver() {
+    return failedOver;
   }
 
   void retryDone() {
@@ -699,7 +709,15 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
     List<RemoteRefUpdate> cmds = new ArrayList<>();
     boolean noPerms = !pool.isReplicatePermissions();
     Map<String, Ref> remote = listRemote(tn);
+    // A full sync is scheduled on every URI, so skip the refs another URI replicates, unless this
+    // push stands in for a URI that could not be reached.
+    Set<String> refsToPush =
+        failedOver ? local.keySet() : pool.refsToReplicateTo(uri, projectName, local.keySet());
     for (Ref src : local.values()) {
+      if (!refsToPush.contains(src.getName())) {
+        repLog.atFine().log("Skipping push of ref %s not replicated to %s", src.getName(), uri);
+        continue;
+      }
       if (!canPushRef(src.getName(), noPerms)) {
         repLog.atFine().log("Skipping push of ref %s", src.getName());
         continue;
