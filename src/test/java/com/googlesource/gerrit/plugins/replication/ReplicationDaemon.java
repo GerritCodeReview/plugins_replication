@@ -217,6 +217,14 @@ public class ReplicationDaemon extends LightweightPluginDaemonTest {
     return projectOperations.newProject().name(name).create();
   }
 
+  // Overrides the minute-scale replicationRetry set by setReplicationDestination with a sub-minute
+  // value, so the first-ref retry to a just-created project fires in seconds rather than a minute.
+  protected void setSubMinuteReplicationRetry(String remoteName) throws IOException {
+    config.setString(
+        "remote", remoteName, "replicationRetry", TEST_REPLICATION_RETRY_SECONDS + "s");
+    config.save();
+  }
+
   protected boolean isPushCompleted(Project.NameKey project, String ref, Duration timeOut) {
     try (Repository repo = repoManager.openRepository(project)) {
       WaitUtil.waitUntil(() -> checkedGetRef(repo, ref) != null, timeOut);

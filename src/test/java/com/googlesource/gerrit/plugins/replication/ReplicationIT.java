@@ -119,14 +119,6 @@ public class ReplicationIT extends ReplicationDaemon {
     WaitUtil.waitUntil(() -> nonEmptyProjectExists(replicaProject), TEST_NEW_PROJECT_TIMEOUT);
   }
 
-  // Overrides the minute-scale replicationRetry set by setReplicationDestination with a sub-minute
-  // value, so the first-ref retry to a just-created project fires in seconds rather than a minute.
-  private void setSubMinuteReplicationRetry(String remoteName) throws IOException {
-    config.setString(
-        "remote", remoteName, "replicationRetry", TEST_REPLICATION_RETRY_SECONDS + "s");
-    config.save();
-  }
-
   private static Consumer<StoredConfig> assertStoreRefLog(boolean expectedValue) {
     return conf ->
         assertThat(
