@@ -1,0 +1,119 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "02e953a3_714f9e30",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 10
+      },
+      "lineNbr": 19,
+      "author": {
+        "id": 1072905
+      },
+      "writtenOn": "2026-11-23T15:09:46Z",
+      "side": 1,
+      "message": "nit: wrap long line.",
+      "range": {
+        "startLine": 19,
+        "startChar": 60,
+        "endLine": 19,
+        "endChar": 73
+      },
+      "revId": "7629a8607c3968abc3373b8cb0aa43e9b76caa5f",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8d68d3ea_47976877",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/AdminApi.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 58,
+      "author": {
+        "id": 1072905
+      },
+      "writtenOn": "2026-11-23T15:09:46Z",
+      "side": 1,
+      "message": "Have you considered adding a default `method`?\n\nExisting custom `AdminApi` implementations can `throw AbstractMethodError` when `replicateGitConfig` is enabled.\nA default implementation could return `false` to signal that config replication is unsupported?",
+      "range": {
+        "startLine": 58,
+        "startChar": 0,
+        "endLine": 58,
+        "endChar": 90
+      },
+      "revId": "7629a8607c3968abc3373b8cb0aa43e9b76caa5f",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "03ca9718_a993298b",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/LocalFS.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 103,
+      "author": {
+        "id": 1072905
+      },
+      "writtenOn": "2026-11-23T15:09:46Z",
+      "side": 1,
+      "message": "I think this can leave the destination config pointing to a different ref storage format from the one JGit initialized.\n\nA files repository normally has no `extensions.refStorage` entry.\n\nWhen the source config has no entry, the patch passes `null` to `setRefStorageFormat()`, so JGit uses the destination\u0027s default.\nIf that default is `reftable`, JGit initializes a reftable repository and writes `extensions.refStorage \u003d reftable`.\n\nHere in this save, `config.fromText(sourceConfig.toText())` replaces that generated config with the `source` config, and `config.save()` writes it to disk. \nThat removes the `extensions.refStorage` entry.\n\nWhen JGit next opens the repository, it selects the files backend even though the on-disk layout is still reftable.",
+      "range": {
+        "startLine": 103,
+        "startChar": 0,
+        "endLine": 103,
+        "endChar": 22
+      },
+      "revId": "7629a8607c3968abc3373b8cb0aa43e9b76caa5f",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1cb6480f_f13f99ef",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/RemoteSsh.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 73,
+      "author": {
+        "id": 1072905
+      },
+      "writtenOn": "2026-11-23T15:09:46Z",
+      "side": 1,
+      "message": "is this correct? We have already `cd` into this directory (repos/project.git) at `L57`, we should not store to `repos/project.git/config` here, right? but just to the relative path `./config`.",
+      "range": {
+        "startLine": 73,
+        "startChar": 0,
+        "endLine": 73,
+        "endChar": 71
+      },
+      "revId": "7629a8607c3968abc3373b8cb0aa43e9b76caa5f",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "683584cf_edf8f138",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/RemoteSsh.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 73,
+      "author": {
+        "id": 1072905
+      },
+      "writtenOn": "2026-11-23T15:09:46Z",
+      "side": 1,
+      "message": "A failed push tells us that one target is missing the repository.\n`CreateProjectTask` then calls `createProject` for every eligible URI under the same named remote, including sites that may already have it.\n\nBefore this patch, if a repository already existed, `git init --bare` preserved its existing config entries.\n\nWith `replicateGitConfig` enabled, the new `\u003e` redirect can replace the entire config and discard whatever was already there.\n\nShould we write the source config only when creating a *new* repository?",
+      "range": {
+        "startLine": 69,
+        "startChar": 0,
+        "endLine": 73,
+        "endChar": 71
+      },
+      "revId": "7629a8607c3968abc3373b8cb0aa43e9b76caa5f",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
