@@ -349,7 +349,7 @@ public class ReplicationStorageIT extends ReplicationStorageDaemon {
   public void shouldCleanupBothTasksAndLocksAfterReplicationCancelledAfterMaxRetries()
       throws Exception {
     String projectName = "task_cleanup_locks_project_cancelled";
-    String remoteDestination = "http://invalidurl:9090/";
+    String remoteDestination = "http://127.0.0.1:1/";
     URIish urish = new URIish(remoteDestination + projectName + ".git");
 
     setReplicationDestination(projectName, "replica", Optional.of(projectName));
