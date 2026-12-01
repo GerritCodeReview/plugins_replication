@@ -18,6 +18,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8087abc3_418e675a",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/UrlDistributionStrategy.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 220,
+      "author": {
+        "id": 4651293
+      },
+      "writtenOn": "2026-12-01T07:19:30Z",
+      "side": 1,
+      "message": "Yeah, that is stale and urlsToCreateOn covers creation now. Fixed it.",
+      "parentUuid": "66e3183b_7c77b94f",
+      "revId": "291231341ea247d6e0d64475f31ff555a7da725d",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c217d7c9_1bde14b3",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-25T15:38:47Z",
       "side": 1,
       "message": "I would expect this method to replace urlsToReplicateTo()?",
+      "revId": "291231341ea247d6e0d64475f31ff555a7da725d",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9b881816_7e11d794",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/UrlDistributionStrategy.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 270,
+      "author": {
+        "id": 4651293
+      },
+      "writtenOn": "2026-12-01T07:19:30Z",
+      "side": 1,
+      "message": "urlsToReplicateTo picks the URLs for an event (one for roundRobin/projectSharded, all of them for refSharded) and refsToReplicateTo then says which refs each of those URLs gets. So, I don\u0027t think it can?",
+      "parentUuid": "c217d7c9_1bde14b3",
       "revId": "291231341ea247d6e0d64475f31ff555a7da725d",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
