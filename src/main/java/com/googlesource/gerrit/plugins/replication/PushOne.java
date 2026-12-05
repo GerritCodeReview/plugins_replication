@@ -98,6 +98,7 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
   private final ReplicationStateListener stateLog;
   static final String ALL_REFS = "..all..";
   static final String ID_KEY = "pushOneId";
+  static final String REMOTE_KEY = "remote";
 
   // The string here needs to match the one returned by Git(versions prior to 2014) server.
   // See:
@@ -408,7 +409,10 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
   }
 
   private void runPushOperation() {
-    try (TraceContext ctx = TraceContext.open().addTag(ID_KEY, HexFormat.fromInt(id))) {
+    try (TraceContext ctx =
+        TraceContext.open()
+            .addTag(ID_KEY, HexFormat.fromInt(id))
+            .addTag(REMOTE_KEY, config.getName())) {
       doRunPushOperation();
     }
   }

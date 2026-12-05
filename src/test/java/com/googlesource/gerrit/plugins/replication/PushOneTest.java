@@ -481,6 +481,7 @@ public class PushOneTest {
 
   private void setupRemoteConfigMock() {
     remoteConfigMock = mock(RemoteConfig.class);
+    when(remoteConfigMock.getName()).thenReturn("fooRemote");
     when(remoteConfigMock.getPushRefSpecs()).thenReturn(ImmutableList.of(refSpecMock));
   }
 
