@@ -16,6 +16,24 @@
       "message": "In my opinion, for plugins, best to develop on the oldest non EOL branch.",
       "revId": "3ae3142ae4fe8ba1bd58551e2bf40d92627d63a0",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1c15f6e5_9f526f63",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4665459
+      },
+      "writtenOn": "2026-12-08T00:41:54Z",
+      "side": 1,
+      "message": "Agreed. I\u0027ll backport this change as we can\u0027t move changes on gerrit-review.",
+      "parentUuid": "92029a79_18d02b57",
+      "revId": "3ae3142ae4fe8ba1bd58551e2bf40d92627d63a0",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
