@@ -32,11 +32,22 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.regex.Pattern;
 import org.eclipse.jgit.transport.URIish;
 
 @Singleton
 public class AutoRepairHandler {
-  static final String MISSING_NECESSARY_OBJECTS = "missing necessary objects";
+  // Messages from the remote when it is missing objects: "missing necessary objects" from C Git,
+  // and "missing object(s)", "object <id> missing" or "Missing <type> <id>" from JGit.
+  // See:
+  // https://github.com/eclipse-jgit/jgit/blob/402b0dd5c8e167cb0808fd6139e2270ada6611cc/org.eclipse.jgit/src/org/eclipse/jgit/transport/ReceivePack.java#L1872-L1884
+  // https://github.com/eclipse-jgit/jgit/blob/402b0dd5c8e167cb0808fd6139e2270ada6611cc/org.eclipse.jgit/resources/org/eclipse/jgit/internal/JGitText.properties#L526
+  private static final Pattern MISSING_OBJECTS =
+      Pattern.compile(
+          "missing necessary objects"
+              + "|missing object\\(s\\)"
+              + "|object [0-9a-f]{40} missing"
+              + "|Missing (commit|tree|blob|tag) [0-9a-f]{40}");
 
   private final AutoRepairTracker tracker;
   private final ProjectRepairer projectRepairer;
@@ -63,7 +74,7 @@ public class AutoRepairHandler {
   }
 
   public static boolean isMissingNecessaryObjectsError(String message) {
-    return message != null && message.contains(MISSING_NECESSARY_OBJECTS);
+    return message != null && MISSING_OBJECTS.matcher(message).find();
   }
 
   public void handle(

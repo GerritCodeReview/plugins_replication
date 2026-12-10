@@ -288,20 +288,21 @@ replication.autoRepairInterval
 
 	Auto-repair is event-driven and each attempt is initiated by a failing
 	replication push and is not retried on its own. When a push fails with
-	a `missing necessary objects` error from `git-receive-pack`, the plugin
-	schedules a repair attempt for the affected SSH destination. Unlike
-	normal replication failures (which the plugin retries automatically),
-	repair attempts are not retried by themselves. If a repair completes
-	but the destination is still broken, the next repair runs only when
-	another replication push to the same destination fails with the
-	same missing objects error, and only after this interval has elapsed.
+	an error from C Git's or JGit's receive-pack that suggests the
+	repository on the destination is corrupted, the plugin schedules a repair
+	attempt for the affected SSH destination. Unlike normal replication
+	failures (which the plugin retries automatically), repair attempts are
+	not retried by themselves. If a repair completes but the destination is
+	still broken, the next repair runs only when another replication push to
+	the same destination fails with such an error, and only after this
+	interval has elapsed.
 
 	Default: `3d`
 
 replication.autoRepairMaxAttempts
 :	Maximum number of automatic repair attempts per project on each
 	destination. After this limit is reached for a given project and
-	destination, further `missing necessary objects` errors for that pair
+	destination, further such errors for that pair
 	are logged but no additional automatic repairs are attempted.
 
 	Auto-repair state is kept in memory and is reset whenever the plugin is
