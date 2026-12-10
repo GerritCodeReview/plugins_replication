@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2fc0ed53_342558ba",
+        "filename": "src/main/java/com/googlesource/gerrit/plugins/replication/PushOne.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 869,
+      "author": {
+        "id": 1002666
+      },
+      "writtenOn": "2026-12-10T22:49:30Z",
+      "side": 1,
+      "message": "nit: None of these will be true if `u.getMessage()` is null, so you could move that check first\n```suggestion\n          } else if (u.getMessage() !\u003d null \u0026\u0026\n              (LOCK_FAILURE.equals(u.getMessage())\n              || UPDATE_REF_FAILURE.equals(u.getMessage())\n              || u.getMessage().startsWith(JGIT_LOCK_ERROR_PREFIX))) {\n```",
+      "range": {
+        "startLine": 867,
+        "startChar": 0,
+        "endLine": 869,
+        "endChar": 97
+      },
+      "revId": "ae75b568b5790e2221743cf1f94616673214ff79",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
