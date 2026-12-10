@@ -1,12 +1,13 @@
 {
   "checks": {
     "zuul-check:plugins_replication": {
-      "state": "RUNNING",
-      "message": "Jobs have started running",
-      "url": "https://ci.gerritcodereview.com/t/gerrit/status/change/663163,2",
+      "state": "SUCCESSFUL",
+      "message": "Change passed all voting jobs",
+      "url": "https://ci.gerritcodereview.com/t/gerrit/buildset/988af89284f44a0d8180fd1a4e827e70",
       "started": "2026-12-10T23:03:42Z",
+      "finished": "2026-12-10T23:15:14Z",
       "created": "2026-12-10T23:03:42Z",
-      "updated": "2026-12-10T23:03:48Z"
+      "updated": "2026-12-10T23:15:14Z"
     }
   }
 }
