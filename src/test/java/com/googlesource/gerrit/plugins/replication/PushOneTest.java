@@ -385,6 +385,26 @@ public class PushOneTest {
   }
 
   @Test
+  public void shouldRescheduleOnJGitLockError() throws Exception {
+    when(destinationMock.getUpdateRefErrorMaxRetries()).thenReturn(1);
+    RemoteRefUpdate update = mock(RemoteRefUpdate.class);
+    when(update.getSrcRef()).thenReturn("foo");
+    when(update.getStatus()).thenReturn(RemoteRefUpdate.Status.REJECTED_OTHER_REASON);
+    when(update.getMessage())
+        .thenReturn(PushOne.JGIT_LOCK_ERROR_PREFIX + "Cannot lock /fooProject.git/packed-refs.");
+    PushResult pushResult = mock(PushResult.class);
+    when(pushResult.getRemoteUpdates()).thenReturn(Arrays.asList(update));
+    when(transportMock.push(any(), any())).thenReturn(pushResult);
+
+    PushOne pushOne = createPushOne(null);
+    pushOne.addRefBatch(ImmutableSet.of("foo"));
+    pushOne.run();
+    isCallFinished.await(TEST_PUSH_TIMEOUT_SECS, TimeUnit.SECONDS);
+
+    verify(destinationMock).reschedule(pushOne, Destination.RetryReason.TRANSPORT_ERROR);
+  }
+
+  @Test
   public void shouldNotKeepRetryingWhenRepositoryNotFound() throws Exception {
     when(gitRepositoryManagerMock.openRepository(projectNameKey))
         .thenThrow(new RepositoryNotFoundException("not found"));

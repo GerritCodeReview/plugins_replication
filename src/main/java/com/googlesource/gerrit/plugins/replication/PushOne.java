@@ -111,6 +111,13 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
   // https://github.com/git/git/blob/e67fbf927dfdf13d0b21dc6ea15dc3c7ef448ea0/builtin/receive-pack.c#L1611
   static final String UPDATE_REF_FAILURE = "failed to update ref";
 
+  // Prefix of the message returned by a JGit server when a ref update fails with an IOException,
+  // e.g. when it cannot lock packed-refs.
+  // See:
+  // https://github.com/eclipse-jgit/jgit/blob/402b0dd5c8e167cb0808fd6139e2270ada6611cc/org.eclipse.jgit/resources/org/eclipse/jgit/internal/JGitText.properties#L489
+  // https://github.com/eclipse-jgit/jgit/blob/402b0dd5c8e167cb0808fd6139e2270ada6611cc/org.eclipse.jgit/src/org/eclipse/jgit/lib/BatchRefUpdate.java#L514-L515
+  static final String JGIT_LOCK_ERROR_PREFIX = "lock error: ";
+
   interface Factory {
     PushOne create(Project.NameKey d, URIish u);
   }
@@ -858,7 +865,8 @@ class PushOne implements ProjectRunnable, CanceledWhileRunning, UriUpdates {
                     u.getRemoteName(), uri),
                 logStatesArray);
           } else if (LOCK_FAILURE.equals(u.getMessage())
-              || UPDATE_REF_FAILURE.equals(u.getMessage())) {
+              || UPDATE_REF_FAILURE.equals(u.getMessage())
+              || (u.getMessage() != null && u.getMessage().startsWith(JGIT_LOCK_ERROR_PREFIX))) {
             throw new UpdateRefFailureException(uri, u.getMessage());
           } else {
             stateLog.error(
